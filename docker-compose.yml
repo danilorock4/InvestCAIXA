@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # Serviço do SQL Server
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: investcaixa-sqlserver
+    environment:
+      # Aceita os termos de licença do SQL Server
+      ACCEPT_EULA: "Y"
+      # Senha do usuário SA (System Administrator)
+      # IMPORTANTE: Altere esta senha em produção!
+      SA_PASSWORD: "InvestC@ixa2024!"
+      # Edição do SQL Server (Developer é gratuita)
+      MSSQL_PID: "Developer"
+    ports:
+      # Mapeia a porta 1433 do container para a porta 1433 do host
+      - "1433:1433"
+    volumes:
+      # Persiste os dados do banco em um volume Docker
+      # Isso garante que os dados não sejam perdidos ao reiniciar o container
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - investcaixa-network
+    healthcheck:
+      # Verifica se o SQL Server está pronto para aceitar conexões
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "InvestC@ixa2024!" -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # Serviço da API InvestCAIXA
+  api:
+    build:
+      # Contexto de build (pasta onde está o Dockerfile)
+      context: ./InvestCAIXA
+      dockerfile: Dockerfile
+    container_name: investcaixa-api
+    environment:
+      # String de conexão com o SQL Server no container
+      # Note que o host é "sqlserver" (nome do serviço)
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=InvestCAIXA;User Id=sa;Password=InvestC@ixa2024!;TrustServerCertificate=True;MultipleActiveResultSets=true"
+      # Configurações do JWT
+      JwtSettings__SecretKey: "sua-chave-super-secreta-com-pelo-menos-32-caracteres-aqui"
+      JwtSettings__Issuer: "InvestCAIXA"
+      JwtSettings__Audience: "InvestCAIXA-Users"
+      JwtSettings__ExpirationHours: "24"
+      # Ambiente ASP.NET Core
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+    ports:
+      # Mapeia a porta 8080 do container para a porta 5256 do host
+      - "5256:8080"
+    depends_on:
+      sqlserver:
+        # Aguarda o SQL Server estar "healthy" antes de iniciar a API
+        condition: service_healthy
+    networks:
+      - investcaixa-network
+    restart: unless-stopped
+    healthcheck:
+      # Verifica se a API está respondendo
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/telemetria"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Definição de redes Docker
+# Permite comunicação entre os containers
+networks:
+  investcaixa-network:
+    driver: bridge
+
+# Definição de volumes Docker
+# Persiste os dados do SQL Server
+volumes:
+  sqlserver_data:
+    driver: local

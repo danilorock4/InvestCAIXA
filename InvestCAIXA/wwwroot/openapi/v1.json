@@ -1,0 +1,671 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "InvestCAIXA API",
+    "version": "v1",
+    "description": "API para simulação de investimentos com autenticação JWT."
+  },
+  "components": {
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Insira o token JWT no formato: Bearer {seu_token}"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": []
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "summary": "Registrar novo cliente",
+        "description": "Cria um novo cliente no sistema e retorna token JWT automaticamente",
+        "tags": ["Autenticação"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nome", "email", "senha", "dataNascimento"],
+                "properties": {
+                  "nome": { 
+                    "type": "string", 
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "example": "João da Silva" 
+                  },
+                  "email": { 
+                    "type": "string", 
+                    "format": "email",
+                    "example": "joao@email.com" 
+                  },
+                  "senha": { 
+                    "type": "string", 
+                    "minLength": 6,
+                    "example": "senha123" 
+                  },
+                  "dataNascimento": { 
+                    "type": "string", 
+                    "format": "date-time",
+                    "example": "1990-01-15T00:00:00Z" 
+                  },
+                  "telefone": { 
+                    "type": "string",
+                    "example": "(11) 98765-4321" 
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { 
+            "description": "Cliente cadastrado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "clienteId": { "type": "string", "format": "uuid" },
+                    "token": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos ou email já cadastrado" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Autenticar cliente e obter token JWT",
+        "tags": ["Autenticação"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "joao@email.com" },
+                  "senha": { "type": "string", "example": "senha123" }
+                },
+                "required": ["email", "senha"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { 
+            "description": "Autenticação bem-sucedida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "clienteId": { "type": "string", "format": "uuid" },
+                    "nome": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Credenciais inválidas" }
+        }
+      }
+    },
+    "/api/simulacoes": {
+      "post": {
+        "summary": "Criar uma nova simulação de investimento",
+        "description": "Cria uma simulação para o cliente autenticado. O ClienteId é extraído automaticamente do token JWT. Requer autenticação.",
+        "tags": ["Simulações"],
+        "security": [{ "Bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["montante", "prazoDias"],
+                "properties": {
+                  "montante": {
+                    "type": "number",
+                    "format": "decimal",
+                    "description": "Valor a ser investido (R$)",
+                    "example": 5000.00,
+                    "minimum": 0.01
+                  },
+                  "prazoDias": {
+                    "type": "integer",
+                    "description": "Prazo do investimento em dias",
+                    "example": 365,
+                    "minimum": 1
+                  },
+                  "preferLiquidez": {
+                    "type": "boolean",
+                    "description": "Preferência por liquidez (opcional)",
+                    "example": false,
+                    "default": false
+                  }
+                }
+              },
+              "examples": {
+                "exemplo1": {
+                  "summary": "Simulação de curto prazo",
+                  "value": {
+                    "montante": 5000.00,
+                    "prazoDias": 365,
+                    "preferLiquidez": true
+                  }
+                },
+                "exemplo2": {
+                  "summary": "Simulação de longo prazo",
+                  "value": {
+                    "montante": 10000.00,
+                    "prazoDias": 730,
+                    "preferLiquidez": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { 
+            "description": "Simulação criada com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "produtoId": { "type": "integer" },
+                    "produtoNome": { "type": "string" },
+                    "montanteInvestido": { "type": "number" },
+                    "prazoDias": { "type": "integer" },
+                    "valorEstimado": { "type": "number" },
+                    "taxaAnualPercent": { "type": "number" }
+                  }
+                },
+                "example": {
+                  "produtoId": 1,
+                  "produtoNome": "Poupança",
+                  "montanteInvestido": 5000.00,
+                  "prazoDias": 365,
+                  "valorEstimado": 5350.00,
+                  "taxaAnualPercent": 7.0
+                }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos ou cliente não tem perfil de risco definido" },
+          "401": { "description": "Não autenticado ou token inválido" },
+          "404": { "description": "Cliente não encontrado ou produto indisponível" }
+        }
+      }
+    },
+    "/api/simulacoes/minhas-simulacoes": {
+      "get": {
+        "summary": "Retornar todas as simulações realizadas pelo cliente autenticado",
+        "description": "Retorna o histórico completo de simulações do cliente logado. O ClienteId é extraído automaticamente do token JWT.",
+        "tags": ["Simulações"],
+        "responses": {
+          "200": { 
+            "description": "Lista de simulações do cliente autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "produtoId": { "type": "integer" },
+                      "produtoNome": { "type": "string" },
+                      "montanteInvestido": { "type": "number" },
+                      "prazoDias": { "type": "integer" },
+                      "valorEstimado": { "type": "number" },
+                      "taxaAnualPercent": { "type": "number" }
+                    }
+                  }
+                },
+                "example": [
+                  {
+                    "produtoId": 1,
+                    "produtoNome": "Poupança",
+                    "montanteInvestido": 1000.00,
+                    "prazoDias": 365,
+                    "valorEstimado": 1070.00,
+                    "taxaAnualPercent": 7.0
+                  },
+                  {
+                    "produtoId": 2,
+                    "produtoNome": "Fundos Variáveis",
+                    "montanteInvestido": 5000.00,
+                    "prazoDias": 730,
+                    "valorEstimado": 6380.00,
+                    "taxaAnualPercent": 13.0
+                  }
+                ]
+              }
+            }
+          },
+          "401": { "description": "Não autenticado ou token inválido" }
+        }
+      }
+    },
+    "/api/simulacoes/produto/{produtoId}/dia": {
+      "get": {
+        "summary": "Retornar os valores simulados para cada produto em cada dia",
+        "description": "Busca no banco de dados todas as simulações realizadas para um produto específico em uma data específica",
+        "tags": ["Simulações"],
+        "parameters": [
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "ID do produto de investimento",
+            "example": 1
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date" },
+            "description": "Data das simulações (formato: YYYY-MM-DD)",
+            "example": "2025-11-18"
+          }
+        ],
+        "responses": {
+          "200": { 
+            "description": "Lista de simulações realizadas naquele dia para o produto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "produtoId": { "type": "integer" },
+                      "produtoNome": { "type": "string" },
+                      "montanteInvestido": { "type": "number" },
+                      "prazoDias": { "type": "integer" },
+                      "valorEstimado": { "type": "number" },
+                      "taxaAnualPercent": { "type": "number" }
+                    }
+                  }
+                },
+                "example": [
+                  {
+                    "produtoId": 1,
+                    "produtoNome": "Poupança",
+                    "montanteInvestido": 1000.00,
+                    "prazoDias": 365,
+                    "valorEstimado": 1070.00,
+                    "taxaAnualPercent": 7.0
+                  },
+                  {
+                    "produtoId": 1,
+                    "produtoNome": "Poupança",
+                    "montanteInvestido": 2500.00,
+                    "prazoDias": 180,
+                    "valorEstimado": 2587.50,
+                    "taxaAnualPercent": 7.0
+                  }
+                ]
+              }
+            }
+          },
+          "401": { "description": "Não autenticado" },
+          "404": { "description": "Produto não encontrado" }
+        }
+      }
+    },
+    "/api/perfis": {
+      "get": {
+        "summary": "Listar perfis de risco",
+        "tags": ["Perfil de Risco"],
+        "responses": { "200": { "description": "Lista de perfis" } }
+      }
+    },
+    "/api/perfis/{id}": {
+      "get": {
+        "summary": "Obter perfil por id",
+        "tags": ["Perfil de Risco"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Perfil" }, "404": { "description": "Não encontrado" } }
+      }
+    },
+    "/api/perfis/questionario": {
+      "post": {
+        "summary": "Processar questionário de perfil de investidor",
+        "description": "Avalia o perfil de risco do cliente autenticado baseado em 4 perguntas e atribui pontuação. Requer autenticação JWT.",
+        "tags": ["Perfil de Risco"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pergunta1", "pergunta2", "pergunta3", "pergunta4"],
+                "properties": {
+                  "pergunta1": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "description": "Qual é o seu objetivo principal ao investir? 1=Preservar capital (2pts), 2=Crescimento moderado (5pts), 3=Máximo crescimento (8pts)",
+                    "example": 2
+                  },
+                  "pergunta2": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "description": "Por quanto tempo pretende manter o investimento? 1=Menos de 1 ano (2pts), 2=1 a 3 anos (5pts), 3=Mais de 3 anos (8pts)",
+                    "example": 3
+                  },
+                  "pergunta3": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "description": "Como você reagiria se seu investimento perdesse 20% em um mês? 1=Venderia tudo (2pts), 2=Aguardaria recuperação (5pts), 3=Investiria mais (8pts)",
+                    "example": 2
+                  },
+                  "pergunta4": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "description": "Qual é a sua prioridade? 1=Liquidez (1pt), 2=Equilíbrio (4pts), 3=Máxima rentabilidade (7pts)",
+                    "example": 2
+                  }
+                }
+              },
+              "examples": {
+                "conservador": {
+                  "summary": "Perfil Conservador",
+                  "value": {
+                    "pergunta1": 1,
+                    "pergunta2": 1,
+                    "pergunta3": 1,
+                    "pergunta4": 1
+                  }
+                },
+                "moderado": {
+                  "summary": "Perfil Moderado",
+                  "value": {
+                    "pergunta1": 2,
+                    "pergunta2": 2,
+                    "pergunta3": 2,
+                    "pergunta4": 2
+                  }
+                },
+                "arrojado": {
+                  "summary": "Perfil Arrojado",
+                  "value": {
+                    "pergunta1": 3,
+                    "pergunta2": 3,
+                    "pergunta3": 3,
+                    "pergunta4": 3
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil definido com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clienteId": { "type": "string", "format": "uuid" },
+                    "pontuacaoTotal": { "type": "integer" },
+                    "perfilRiscoId": { "type": "integer" },
+                    "perfilNome": { "type": "string" },
+                    "perfilDescricao": { "type": "string" }
+                  }
+                },
+                "example": {
+                  "clienteId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                  "pontuacaoTotal": 16,
+                  "perfilRiscoId": 2,
+                  "perfilNome": "Moderado",
+                  "perfilDescricao": "Perfil equilibrado, busca crescimento com risco controlado"
+                }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos" },
+          "404": { "description": "Cliente não encontrado" }
+        }
+      }
+    },
+    "/api/produtos": {
+      "get": { 
+        "summary": "Listar todos os produtos de investimento disponíveis",
+        "tags": ["Produtos"],
+        "responses": { 
+          "200": { 
+            "description": "Lista de produtos",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": 1,
+                    "nome": "Poupança Simples",
+                    "taxaAnualPercent": 6.5,
+                    "montanteMinimo": 100.00,
+                    "prazoMinimoDias": 1,
+                    "prazoMaximoDias": 3650,
+                    "preferLiquidez": true
+                  }
+                ]
+              }
+            }
+          } 
+        } 
+      }
+    },
+    "/api/produtos/{id}": {
+      "get": {
+        "summary": "Obter produto por ID",
+        "tags": ["Produtos"],
+        "parameters": [{ 
+          "name": "id", 
+          "in": "path", 
+          "required": true, 
+          "schema": { "type": "integer" },
+          "example": 1
+        }],
+        "responses": { 
+          "200": { "description": "Produto encontrado" }, 
+          "404": { "description": "Produto não encontrado" } 
+        }
+      }
+    },
+    "/api/produtos/recomendados/{perfilId}": {
+      "get": {
+        "summary": "Retorna produtos recomendados por perfil de risco",
+        "description": "Filtra produtos adequados ao perfil: Conservador (1), Moderado (2), Arrojado (3)",
+        "tags": ["Produtos"],
+        "parameters": [{ 
+          "name": "perfilId", 
+          "in": "path", 
+          "required": true, 
+          "schema": { "type": "integer", "enum": [1, 2, 3] },
+          "description": "ID do perfil de risco (1=Conservador, 2=Moderado, 3=Arrojado)",
+          "example": 1
+        }],
+        "responses": { 
+          "200": { 
+            "description": "Lista de produtos recomendados",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": 5,
+                    "nome": "Fundo DI Liquidez Diária",
+                    "taxaAnualPercent": 9.0,
+                    "montanteMinimo": 500.00,
+                    "prazoMinimoDias": 1,
+                    "prazoMaximoDias": 1825,
+                    "preferLiquidez": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telemetria": {
+      "get": {
+        "summary": "Obter dados de telemetria",
+        "description": "Retorna volumes de requisições e tempos de resposta para cada serviço da API, além de volumes de dados no banco",
+        "tags": ["Telemetria"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dados de telemetria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicos": {
+                      "type": "array",
+                      "description": "Lista de métricas por serviço",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "servico": {
+                            "type": "string",
+                            "description": "Nome do serviço",
+                            "example": "Simulacoes"
+                          },
+                          "totalRequisicoes": {
+                            "type": "integer",
+                            "description": "Total de requisições recebidas",
+                            "example": 150
+                          },
+                          "tempoMedioMs": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Tempo médio de resposta em milissegundos",
+                            "example": 125.50
+                          },
+                          "tempoMinimoMs": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Tempo mínimo de resposta em milissegundos",
+                            "example": 45.20
+                          },
+                          "tempoMaximoMs": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Tempo máximo de resposta em milissegundos",
+                            "example": 320.80
+                          },
+                          "ultimaRequisicao": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Data/hora da última requisição",
+                            "example": "2025-11-19T14:30:00Z"
+                          }
+                        }
+                      }
+                    },
+                    "totalRequisicoesGeral": {
+                      "type": "integer",
+                      "description": "Total geral de requisições na API",
+                      "example": 450
+                    },
+                    "tempoMedioGeralMs": {
+                      "type": "number",
+                      "format": "double",
+                      "description": "Tempo médio geral de resposta em milissegundos",
+                      "example": 110.25
+                    },
+                    "volumes": {
+                      "type": "object",
+                      "description": "Volumes de dados no banco",
+                      "properties": {
+                        "totalClientes": {
+                          "type": "integer",
+                          "description": "Total de clientes cadastrados",
+                          "example": 25
+                        },
+                        "totalSimulacoes": {
+                          "type": "integer",
+                          "description": "Total de simulações realizadas",
+                          "example": 120
+                        },
+                        "totalProdutos": {
+                          "type": "integer",
+                          "description": "Total de produtos disponíveis",
+                          "example": 3
+                        },
+                        "totalPerfis": {
+                          "type": "integer",
+                          "description": "Total de perfis de risco",
+                          "example": 3
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "servicos": [
+                    {
+                      "servico": "Auth",
+                      "totalRequisicoes": 50,
+                      "tempoMedioMs": 85.50,
+                      "tempoMinimoMs": 45.20,
+                      "tempoMaximoMs": 150.80,
+                      "ultimaRequisicao": "2025-11-19T14:30:00Z"
+                    },
+                    {
+                      "servico": "Simulacoes",
+                      "totalRequisicoes": 120,
+                      "tempoMedioMs": 125.50,
+                      "tempoMinimoMs": 80.10,
+                      "tempoMaximoMs": 320.80,
+                      "ultimaRequisicao": "2025-11-19T14:35:00Z"
+                    },
+                    {
+                      "servico": "Produtos",
+                      "totalRequisicoes": 80,
+                      "tempoMedioMs": 45.25,
+                      "tempoMinimoMs": 20.50,
+                      "tempoMaximoMs": 90.60,
+                      "ultimaRequisicao": "2025-11-19T14:28:00Z"
+                    }
+                  ],
+                  "totalRequisicoesGeral": 250,
+                  "tempoMedioGeralMs": 85.41,
+                  "volumes": {
+                    "totalClientes": 25,
+                    "totalSimulacoes": 120,
+                    "totalProdutos": 3,
+                    "totalPerfis": 3
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

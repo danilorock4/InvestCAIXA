@@ -32,7 +32,7 @@ API REST desenvolvida em .NET 8 para simulação de investimentos com recomenda�
 
 ## 🐳 Execução via Docker
 
-Consulte o arquivo [DOCKER-SETUP.md](./DOCKER-SETUP.md) para instruções completas de execução via container.
+Consulte o arquivo [DOCKER-SETUP.md](../DOCKER-SETUP.md) para instruções completas de execução via container.
 
 **Quick start:**
 ```bash
@@ -40,6 +40,10 @@ docker-compose up -d
 ```
 
 Acesse: http://localhost:5256/scalar/v1
+
+### 🔌 Conectando ao Banco de Dados
+
+Se você usa Azure Data Studio ou SSMS, consulte [CONECTAR-BANCO.md](../CONECTAR-BANCO.md) para instruções de como se conectar ao SQL Server do Docker e visualizar os dados.
 
 ## 📐 Arquitetura
 
@@ -81,11 +85,28 @@ OpenAPI JSON estático: `/openapi/v1.json`
 
 ## 🧪 Testes
 
-Projeto inclui testes unitários e de integração:
+Projeto inclui **10 testes unitários e de integração** com xUnit, Moq e FluentAssertions:
 
+### Testes Unitários (SimulacaoService)
+- ✅ Criação de simulação com perfil conservador
+- ✅ Validação de cliente inexistente
+- ✅ Validação de cliente sem perfil de risco
+- ✅ Validação de montante mínimo
+- ✅ Cálculo correto para diferentes perfis (Conservador, Moderado, Arrojado)
+
+### Testes de Integração
+- ✅ Registro de cliente e geração de token JWT
+- ✅ Resposta ao questionário e definição de perfil
+- ✅ Criação de simulação completa
+- ✅ Autenticação obrigatória (teste 401)
+- ✅ Obtenção de telemetria
+
+**Executar testes:**
 ```bash
 dotnet test
 ```
+
+**Resultado:** 10 de 10 testes passando ✅
 
 ## 👨‍💻 Autor
 

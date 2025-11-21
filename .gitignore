@@ -184,5 +184,39 @@ logs/
 # Docker
 .dockerignore
 
-# Arquivos temporários do Entity Framework
-Migrations/*Designer.cs
+# Arquivos de senha e credenciais
+appsettings.*.json
+!appsettings.Development.json
+!appsettings.Docker.json
+*.pfx
+*.p12
+
+# Certificados e chaves
+*.cer
+*.crt
+*.key
+*.pem
+
+# Backup do SQL Server
+*.bak
+
+# Arquivos do Docker Compose override (se houver secrets)
+docker-compose.override.yml
+
+# Arquivos de publicação
+*.pubxml
+*.pubxml.user
+*.publishproj
+
+# Coverage reports
+coverage/
+*.opencover.xml
+
+# Benchmark results
+BenchmarkDotNet.Artifacts/
+
+# Azure Functions
+local.settings.json
+__blobstorage__
+__queuestorage__
+__azurite_db*__

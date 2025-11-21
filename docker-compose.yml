@@ -24,11 +24,11 @@ services:
       - investcaixa-network
     healthcheck:
       # Verifica se o SQL Server está pronto para aceitar conexões
-      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "InvestC@ixa2024!" -Q "SELECT 1" || exit 1
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'InvestC@ixa2024!' -C -Q 'SELECT 1' || exit 1"]
       interval: 10s
-      timeout: 3s
+      timeout: 5s
       retries: 10
-      start_period: 10s
+      start_period: 30s
 
   # Serviço da API InvestCAIXA
   api:

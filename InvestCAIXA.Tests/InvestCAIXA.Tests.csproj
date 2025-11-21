@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\InvestCAIXA.csproj" />
+    <ProjectReference Include="..\InvestCAIXA\InvestCAIXA.csproj" />
   </ItemGroup>
 
 </Project>

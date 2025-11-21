@@ -192,7 +192,7 @@ namespace InvestCAIXA.Tests.IntegrationTests
             var resultado = JsonSerializer.Deserialize<JsonElement>(content);
             
             var simulacoes = resultado.GetProperty("simulacoes");
-            simulacoes.GetArrayLength().Should().BeGreaterOrEqualTo(3);
+            simulacoes.GetArrayLength().Should().BeGreaterThanOrEqualTo(3);
         }
 
         [Fact(DisplayName = "Deve obter telemetria com volumes e tempos")]

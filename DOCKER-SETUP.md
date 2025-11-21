@@ -2,6 +2,15 @@
 
 Este guia explica como executar o projeto InvestCAIXA usando Docker e Docker Compose.
 
+## ⚠️ IMPORTANTE: SQL Server do Docker vs SQL Server Local
+
+Este projeto usa um **SQL Server isolado no container Docker**. Se você tem um SQL Server instalado localmente na sua máquina (ex: ACERLU, DESKTOP-XXX, etc), são bancos de dados **DIFERENTES**:
+
+- ✅ **SQL Server do Docker** (usado pela API): `localhost,1433`
+- ❌ **SQL Server Local** (sua máquina): NÃO é usado pela API
+
+**Regra de Ouro**: Para ver os dados da API, conecte-se ao `localhost,1433` com usuário `sa` e senha `InvestC@ixa2024!`
+
 ## 📋 Pré-requisitos
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado
@@ -31,6 +40,10 @@ docker-compose ps
 
 **Aguarde aproximadamente 30-60 segundos** para o SQL Server inicializar e a API aplicar as migrations.
 
+> ℹ️ **Sobre Persistência de Dados:**  
+> Os dados do banco (clientes, simulações, etc.) são salvos em um volume Docker e **NÃO são perdidos** quando você para os containers com `docker-compose down`.  
+> Apenas se você usar `docker-compose down -v` os dados serão apagados.
+
 ### 2. Acessando a API
 
 Após os containers subirem:
@@ -41,20 +54,79 @@ Após os containers subirem:
 
 ### 3. Credenciais do Banco de Dados
 
-- **Server**: localhost,1433
-- **Usuário**: sa
-- **Senha**: InvestC@ixa2024!
-- **Database**: InvestCAIXA
+⚠️ **IMPORTANTE**: A API usa o SQL Server no **container Docker**, não um SQL Server local instalado na sua máquina!
+
+**Credenciais para conectar ao SQL Server do Docker:**
+- **Server**: `localhost,1433` ou `127.0.0.1,1433`
+- **Usuário**: `sa`
+- **Senha**: `InvestC@ixa2024!`
+- **Database**: `InvestCAIXA`
+- **Trust Server Certificate**: `True` (marque essa opção)
+
+### 4. Como Conectar sua Ferramenta SQL ao Docker
+
+Para visualizar os dados no seu cliente SQL (SSMS, DBeaver, DataGrip, etc):
+
+**Configuração da Conexão:**
+- **Server/Host**: `localhost,1433` ou `127.0.0.1,1433`
+- **Authentication**: SQL Server Authentication / SQL Login
+- **Username/Login**: `sa`
+- **Password**: `InvestC@ixa2024!`
+- **Database**: `InvestCAIXA`
+- **Trust Server Certificate**: `True` / `Yes` ⚠️ (Obrigatório!)
+
+**Passos Gerais:**
+1. Abra sua ferramenta SQL
+2. Crie uma nova conexão
+3. Use as credenciais acima
+4. **Importante**: Habilite "Trust Server Certificate"
+5. Teste a conexão
+6. Salve como "InvestCAIXA Docker"
+
+> 📚 **Guia Detalhado**: Para instruções passo a passo específicas para cada ferramenta, consulte o arquivo [CONECTAR-BANCO.md](./CONECTAR-BANCO.md)
 
 ## 🔧 Comandos Úteis
 
-### Parar os containers
+### ⚠️ IMPORTANTE: Persistência de Dados
+
+Os dados do SQL Server são salvos em um **volume Docker persistente** (`sqlserver_data`). Isso significa que:
+
+✅ **PERSISTE os dados** (recomendado para desenvolvimento):
 ```bash
+# Para os containers mas MANTÉM os dados
+docker-compose stop
+
+# Para reiniciar depois
+docker-compose start
+```
+
+✅ **PERSISTE os dados** (remove containers mas mantém volume):
+```bash
+# Remove os containers mas MANTÉM os dados do banco
+docker-compose down
+
+# Ao fazer docker-compose up -d novamente, seus dados ainda estarão lá
+docker-compose up -d
+```
+
+❌ **APAGA TODOS OS DADOS** (use apenas quando quiser resetar tudo):
+```bash
+# Remove containers E volumes (perde todos os clientes, simulações, etc)
+docker-compose down -v
+```
+
+### Parar os containers (mantém dados)
+```bash
+# Opção 1: Apenas para os containers
+docker-compose stop
+
+# Opção 2: Remove containers mas mantém o volume com os dados
 docker-compose down
 ```
 
 ### Parar e REMOVER os dados (limpa o banco)
 ```bash
+# ⚠️ CUIDADO: Isso apaga TODOS os dados do banco!
 docker-compose down -v
 ```
 
@@ -85,6 +157,21 @@ docker exec -it investcaixa-api /bin/bash
 ```bash
 docker ps
 # Procure pela coluna STATUS - deve mostrar "healthy"
+```
+
+### Gerenciar volumes (dados do banco)
+```bash
+# Listar volumes
+docker volume ls
+
+# Ver detalhes do volume do SQL Server
+docker volume inspect investcaixa_sqlserver_data
+
+# Fazer backup do volume (opcional, mas recomendado)
+docker run --rm -v investcaixa_sqlserver_data:/data -v ${PWD}:/backup ubuntu tar czf /backup/sqlserver-backup.tar.gz /data
+
+# Restaurar backup (se necessário)
+docker run --rm -v investcaixa_sqlserver_data:/data -v ${PWD}:/backup ubuntu tar xzf /backup/sqlserver-backup.tar.gz -C /
 ```
 
 ## 🗄️ Migrations
@@ -158,6 +245,22 @@ ports:
 **Solução**: Veja os logs para identificar o erro
 ```bash
 docker-compose logs api
+```
+
+### Problema: Clientes não aparecem na minha ferramenta SQL
+**Causa**: Você está conectado ao SQL Server **local da sua máquina**, não ao SQL Server do **Docker**.
+
+**Solução**: 
+1. Verifique se está conectado a `localhost,1433` (SQL Server do Docker)
+2. Se estiver conectado a outro servidor (ex: `ACERLU`, `DESKTOP-XXX`, `.\SQLEXPRESS`, etc), você está no banco errado
+3. Crie uma **nova conexão** seguindo as instruções da seção "Como Conectar sua Ferramenta SQL ao Docker"
+4. Os dados cadastrados pela API Docker **só existem** no banco do Docker
+5. Consulte [CONECTAR-BANCO.md](./CONECTAR-BANCO.md) para guia detalhado
+
+**Como verificar qual banco tem os dados da API:**
+```powershell
+# Conectar ao SQL Server do Docker via terminal
+docker exec -it investcaixa-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "InvestC@ixa2024!" -C -Q "USE InvestCAIXA; SELECT * FROM Clientes;"
 ```
 
 ## 📦 Build Manual (Sem Docker Compose)
